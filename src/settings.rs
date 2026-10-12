@@ -645,6 +645,13 @@ pub fn open(ui: &Rc<Ui>) {
     let retry = gtk::Button::with_label(tr("Search again"));
     ui.on_button(&retry, |ui| ui.retry());
     row(&content, tr("Lyrics"), &retry);
+    toggle(
+        ui,
+        &content,
+        tr("Also search NetEase"),
+        config.source_netease,
+        |c, v| c.source_netease = v,
+    );
     let content = page(&pages, "shortcuts", tr("Shortcuts"));
     section(&content, tr("Global shortcuts"));
     let entries: Vec<gtk::Entry> = config

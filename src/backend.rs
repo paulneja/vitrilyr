@@ -2,7 +2,7 @@ use std::{sync::mpsc, time::Duration};
 use tokio::sync::mpsc as async_mpsc;
 use vitrilyr::{
     config::{self, Config},
-    lyrics::{Artwork, Lyrics, Provider},
+    lyrics::{Artwork, Found, Provider, Sources},
     player::{self, PlayerEvent},
     state::{MediaCommand, Track},
 };
@@ -10,7 +10,7 @@ use vitrilyr::{
 pub enum Event {
     Shutdown,
     Player(PlayerEvent),
-    Lyrics(u64, Result<Lyrics, String>),
+    Lyrics(u64, Result<Found, String>),
     Art(u64, Option<Artwork>),
     Notice(String),
     Shortcuts(vitrilyr::config::Shortcuts),
@@ -29,6 +29,7 @@ pub struct Load {
     pub generation: u64,
     pub track: Track,
     pub force: bool,
+    pub sources: Sources,
 }
 
 pub struct Backend {
@@ -194,7 +195,7 @@ impl Backend {
                         task = Some(tokio::spawn(async move {
                             let lyrics = async {
                                 let result = provider
-                                    .lyrics(&load.track, load.force)
+                                    .lyrics(&load.track, load.force, load.sources)
                                     .await
                                     .map_err(|e| e.to_string());
                                 let _ = events.send(Event::Lyrics(load.generation, result));

@@ -87,28 +87,54 @@ fn draw(cr: &cairo::Context, w: f64, h: f64, s: &State) {
     if w < 2.0 || h < 2.0 {
         return;
     }
+    // Clear glass: the compositor supplies the (refracted) scene, this layer only adds
+    // the light the eye uses to read a sheet of glass — a faint body, two specular
+    // edges, a double inner rim and a soft caustic.
+    let light = s.pointer;
     rounded(cr, w, h, s.radius, 0.5);
-    // The compositor supplies the refracted scene. This layer is only the glass surface.
-    cr.set_source_rgba(0.045, 0.048, 0.055, 0.14 + s.opacity * 0.43);
+    cr.set_source_rgba(0.06, 0.065, 0.075, 0.02 + s.opacity * 0.10);
     let _ = cr.fill_preserve();
-    let sheen = cairo::LinearGradient::new(w * s.pointer, 0.0, w * (1.0 - s.pointer), h);
-    sheen.add_color_stop_rgba(0.0, 1.0, 1.0, 1.0, 0.18 * s.reflection);
-    sheen.add_color_stop_rgba(0.38, 1.0, 1.0, 1.0, 0.025 * s.reflection);
-    sheen.add_color_stop_rgba(0.7, 0.0, 0.0, 0.0, 0.025);
-    sheen.add_color_stop_rgba(1.0, 1.0, 1.0, 1.0, 0.08 * s.reflection);
-    let _ = cr.set_source(&sheen);
+    let caustic = cairo::RadialGradient::new(
+        w * light,
+        -h * 0.35,
+        0.0,
+        w * light,
+        -h * 0.35,
+        h.max(w * 0.45),
+    );
+    caustic.add_color_stop_rgba(0.0, 1.0, 1.0, 1.0, 0.06 * s.reflection);
+    caustic.add_color_stop_rgba(0.55, 1.0, 1.0, 1.0, 0.015 * s.reflection);
+    caustic.add_color_stop_rgba(1.0, 1.0, 1.0, 1.0, 0.0);
+    let _ = cr.set_source(&caustic);
     let _ = cr.fill();
-    let rim = cairo::LinearGradient::new(w * s.pointer, 0.0, w * (1.0 - s.pointer), h);
-    rim.add_color_stop_rgba(0.0, 1.0, 1.0, 1.0, 0.25 + s.reflection * 0.65);
-    rim.add_color_stop_rgba(0.27, 1.0, 1.0, 1.0, 0.12);
-    rim.add_color_stop_rgba(0.58, 1.0, 1.0, 1.0, 0.03);
-    rim.add_color_stop_rgba(1.0, 1.0, 1.0, 1.0, 0.12 + s.reflection * 0.5);
+
+    // Key light from the upper left, back light from the lower right; both slide with
+    // the pointer so the edge glints like a moving reflection.
+    let key = cairo::LinearGradient::new(w * (light - 0.3), 0.0, w * (light + 0.45), h);
+    key.add_color_stop_rgba(0.0, 1.0, 1.0, 1.0, 0.55 + s.reflection * 0.4);
+    key.add_color_stop_rgba(0.22, 1.0, 1.0, 1.0, 0.16 + s.reflection * 0.1);
+    key.add_color_stop_rgba(0.5, 1.0, 1.0, 1.0, 0.04);
+    key.add_color_stop_rgba(1.0, 1.0, 1.0, 1.0, 0.0);
     rounded(cr, w, h, s.radius, 0.75);
-    let _ = cr.set_source(&rim);
-    cr.set_line_width(1.5);
+    let _ = cr.set_source(&key);
+    cr.set_line_width(1.25);
     let _ = cr.stroke();
-    rounded(cr, w, h, s.radius, 2.5);
-    cr.set_source_rgba(1.0, 1.0, 1.0, s.reflection * 0.07);
+    let back = cairo::LinearGradient::new(w * (light + 0.3), h, w * (light - 0.45), 0.0);
+    back.add_color_stop_rgba(0.0, 1.0, 1.0, 1.0, 0.18 + s.reflection * 0.35);
+    back.add_color_stop_rgba(0.25, 1.0, 1.0, 1.0, 0.05);
+    back.add_color_stop_rgba(1.0, 1.0, 1.0, 1.0, 0.0);
+    rounded(cr, w, h, s.radius, 0.75);
+    let _ = cr.set_source(&back);
+    cr.set_line_width(1.25);
+    let _ = cr.stroke();
+
+    // Double edge: a bright inner line and a darker one that gives the slab thickness.
+    rounded(cr, w, h, s.radius, 2.0);
+    cr.set_source_rgba(1.0, 1.0, 1.0, 0.10 * s.reflection.max(0.3));
+    cr.set_line_width(1.0);
+    let _ = cr.stroke();
+    rounded(cr, w, h, s.radius, 3.5);
+    cr.set_source_rgba(0.0, 0.0, 0.0, 0.06);
     cr.set_line_width(1.0);
     let _ = cr.stroke();
 }

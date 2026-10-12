@@ -93,9 +93,13 @@ backups and keyboard commands.
 
 ## Liquid Glass
 
-Glass uses native transparency, rounded geometry and moving highlights. The
-optional [compositor integration](compositor/README.md) adds real background
-refraction through a separately installed Niri build.
+Liquid Glass is clear glass: an almost untinted panel whose edges catch the
+light from a key and a back light, with a double inner rim and a soft caustic
+that follow the pointer. Lyrics sit on a feathered shadow instead of a dark
+panel, so they stay readable on bright wallpapers. The optional
+[compositor integration](compositor/README.md) bends the live desktop through a
+curved bevel at the rim, with Fresnel reflections and slight colour dispersion,
+while the centre stays sharp and transparent.
 
 ![Native compositor refraction preview](docs/liquid-optics.png)
 
@@ -114,19 +118,27 @@ vitrilyr material frosted
 
 Spotify supplies track metadata, position, artwork URLs and playback controls
 through the local [MPRIS interface](https://specifications.freedesktop.org/mpris-spec/latest/).
-Lyrics come from [LRCLIB](https://lrclib.net/docs), not Spotify's private lyric
-service. Their timing or content can differ from Spotify, and some songs have no
+Lyrics come from [LRCLIB](https://lrclib.net/docs) and, when LRCLIB has no
+synced match, from NetEase Cloud Music. Neither is Spotify's private lyric
+service, so timing or content can differ from Spotify and some songs have no
 match. No Premium requirement is introduced by Vitrilyr.
+
+Lookups try an exact LRCLIB match, then the title without release decorations
+(Remastered, feat., Live, Remix…), then a scored LRCLIB search, then NetEase.
+Candidates must match the title and artist and be within four seconds of the
+track's length, so a different song or version is rejected rather than shown.
 
 Synchronization is line-based. Plain lyrics remain selectable and scrollable;
 the app does not invent timestamps or word-by-word karaoke. A positive lyric
 offset advances the displayed lyrics; a negative value delays them.
 
-Lyric requests send title, artist, album and duration to LRCLIB. Artwork is fetched
-from the URL reported by Spotify. There is no account login or telemetry.
+Lyric requests send title, artist, album and duration to LRCLIB. Only when LRCLIB
+has no synced lyrics are title and artist also sent to NetEase (servers in
+China); turn this off with **Also search NetEase** in preferences. Artwork is
+fetched from the URL reported by Spotify. There is no account login or telemetry.
 Successful cache records last 30 days, missing results six hours; stale successful
-lyrics remain usable offline. Cache files are bounded individually, but there is
-not yet an automatic total-size eviction policy.
+lyrics remain usable offline. The cache keeps lyrics under 20 MB and artwork
+under 64 MB, removing the oldest files first.
 
 ## Development
 

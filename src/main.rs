@@ -37,6 +37,8 @@ pub enum Command {
     Hide,
     /// Open live settings.
     Settings,
+    /// Open the full lyrics view.
+    Lyrics,
     /// Toggle mouse click-through.
     GameMode,
     /// Choose a layout.

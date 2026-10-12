@@ -43,11 +43,11 @@ window.preferences { background: #18181b; color: #f1f1f3; font-family: sans-seri
 .no-motion * { transition: none; }
 .liquid .glass { padding: 16px 18px 10px; }
 .liquid.square .glass { padding: 12px 12px 8px; }
-.liquid .glass label { text-shadow: 0 1px 3px alpha(black, 0.65); }
-.liquid .glass .artist, .liquid .glass .source { color: alpha(white, 0.75); }
+.liquid .glass label { text-shadow: 0 0 1px alpha(black, 0.6), 0 1px 3px alpha(black, 0.45), 0 1px 14px alpha(black, 0.5); }
+.liquid .glass .artist, .liquid .glass .source { color: alpha(white, 0.9); }
 .liquid .glass button { border-radius: 12px; color: alpha(white, 0.85); }
-.liquid .glass button.play { background: alpha(white, 0.17); color: white; box-shadow: inset 0 1px alpha(white, 0.2); }
-.liquid .glass button:hover { background: alpha(white, 0.2); color: white; }
+.liquid .glass button.play { background: alpha(white, 0.12); color: white; box-shadow: inset 0 1px alpha(white, 0.35), inset 0 -1px alpha(white, 0.08); }
+.liquid .glass button:hover { background: alpha(white, 0.16); color: white; box-shadow: inset 0 1px alpha(white, 0.3); }
 .liquid .glass button:active { background: alpha(white, 0.28); }
 .liquid .glass scale trough { background: alpha(white, 0.19); }
 .theme-dark .glass { background: #18181b; border-color: #34343b; }

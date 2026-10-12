@@ -85,6 +85,7 @@ pub fn run() -> glib::ExitCode {
             None if starting && ui.config.borrow().start_hidden => ui.set_visible(false),
             Some(Command::Show) | None => ui.set_visible(true),
             Some(Command::Settings) => crate::settings::open(&ui),
+            Some(Command::Lyrics) => ui.show_lyrics(),
             Some(Command::Language { language }) => {
                 ui.change(|c| c.language = language);
             }

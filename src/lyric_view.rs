@@ -26,6 +26,7 @@ struct Presentation {
     transition: f64,
     secondary: f64,
     light: bool,
+    halo: bool,
 }
 impl LyricView {
     pub fn new() -> Self {
@@ -49,6 +50,7 @@ impl LyricView {
             transition: 0.2,
             secondary: 0.35,
             light: false,
+            halo: false,
         }));
         let drawn = state.clone();
         widget.set_draw_func(move |_, cr, width, height| drawn.borrow().draw(cr, width, height));
@@ -78,6 +80,7 @@ impl LyricView {
             config.secondary_opacity
         };
         state.light = config.theme == "light";
+        state.halo = config.theme == "glass" && config.liquid;
         if !matches!(state.lyrics, Some(Lyrics::Synced(_))) {
             state.message = tr(&state.message).into();
             self.widget.set_tooltip_text(Some(&state.message));
@@ -121,6 +124,9 @@ impl LyricView {
 
 impl Presentation {
     fn draw(&self, cr: &cairo::Context, width: i32, height: i32) {
+        if self.halo {
+            scrim(cr, f64::from(width), f64::from(height));
+        }
         let Some(Lyrics::Synced(lines)) = &self.lyrics else {
             self.text(
                 cr,
@@ -238,9 +244,22 @@ impl Presentation {
         }
         layout.set_alignment(pango::Alignment::Center);
         let (_, height) = layout.pixel_size();
-        cr.set_source_rgba(0.0, 0.0, 0.0, if self.light { 0.0 } else { opacity * 0.6 });
-        cr.move_to(0.0, y - f64::from(height) / 2.0 + 1.0);
-        pangocairo::functions::show_layout(cr, &layout);
+        if self.halo {
+            // Clear glass shows any background, so lyrics carry a soft dark halo
+            // instead of the panel darkening everything behind them.
+            cr.move_to(0.0, y - f64::from(height) / 2.0 + 1.0);
+            pangocairo::functions::layout_path(cr, &layout);
+            cr.set_line_join(cairo::LineJoin::Round);
+            cr.set_source_rgba(0.0, 0.0, 0.0, opacity.sqrt() * 0.12);
+            cr.set_line_width(f64::from(size) * 0.3);
+            let _ = cr.stroke_preserve();
+            cr.set_source_rgba(0.0, 0.0, 0.0, opacity.sqrt() * 0.5);
+            let _ = cr.fill();
+        } else {
+            cr.set_source_rgba(0.0, 0.0, 0.0, if self.light { 0.0 } else { opacity * 0.6 });
+            cr.move_to(0.0, y - f64::from(height) / 2.0 + 1.0);
+            pangocairo::functions::show_layout(cr, &layout);
+        }
         if self.light {
             cr.set_source_rgba(0.094, 0.094, 0.106, opacity);
         } else {
@@ -249,4 +268,23 @@ impl Presentation {
         cr.move_to(0.0, y - f64::from(height) / 2.0);
         pangocairo::functions::show_layout(cr, &layout);
     }
+}
+
+/// A feathered dark pool behind the lyric block. It keeps white text readable over
+/// bright wallpapers while the rest of the clear glass stays untinted.
+fn scrim(cr: &cairo::Context, width: f64, height: f64) {
+    if width < 2.0 || height < 2.0 {
+        return;
+    }
+    let _ = cr.save();
+    cr.translate(width / 2.0, height / 2.0);
+    cr.scale(width / 2.0, height / 2.0);
+    let pool = cairo::RadialGradient::new(0.0, 0.0, 0.0, 0.0, 0.0, 1.0);
+    pool.add_color_stop_rgba(0.0, 0.0, 0.0, 0.0, 0.26);
+    pool.add_color_stop_rgba(0.6, 0.0, 0.0, 0.0, 0.13);
+    pool.add_color_stop_rgba(1.0, 0.0, 0.0, 0.0, 0.0);
+    let _ = cr.set_source(&pool);
+    cr.arc(0.0, 0.0, 1.0, 0.0, std::f64::consts::TAU);
+    let _ = cr.fill();
+    let _ = cr.restore();
 }

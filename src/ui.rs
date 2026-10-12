@@ -49,6 +49,8 @@ pub struct Ui {
     previous: gtk::Button,
     progress: gtk::Scale,
     seek_pending: RefCell<Option<(f64, Instant)>>,
+    /// The idle screen is showing; MPRIS repeats `Unavailable` every few seconds.
+    idle: Cell<bool>,
     view: LyricView,
     material: crate::material::Material,
     css: gtk::CssProvider,
@@ -191,6 +193,7 @@ impl Ui {
             previous,
             progress,
             seek_pending: RefCell::new(None),
+            idle: Cell::new(false),
             view,
             material,
             css,
@@ -393,21 +396,21 @@ impl Ui {
         self.platform.position(&self.window, &config);
     }
     fn visibility(&self) {
-        let hide_idle = self.config.borrow().hide_idle;
-        let idle = self
-            .snapshot
-            .borrow()
+        self.window.set_visible(self.overlay_visible());
+    }
+
+    fn overlay_visible(&self) -> bool {
+        let config = self.config.borrow();
+        let snapshot = self.snapshot.borrow();
+        let idle = snapshot
             .as_ref()
             .is_none_or(|s| s.track.title.is_empty() || s.playback == Playback::Stopped);
-        let paused = self.config.borrow().hide_paused
-            && self
-                .snapshot
-                .borrow()
-                .as_ref()
-                .is_some_and(|s| s.playback == Playback::Paused);
-        self.window
-            .set_visible(self.visible.get() && !(hide_idle && idle) && !paused);
+        let paused = snapshot
+            .as_ref()
+            .is_some_and(|s| s.playback == Playback::Paused);
+        self.visible.get() && !(config.hide_idle && idle) && !(config.hide_paused && paused)
     }
+
     fn apply_input_region(&self) {
         if let Some(surface) = self.window.surface() {
             if self.config.borrow().click_through {
@@ -583,6 +586,7 @@ impl Ui {
                 generation: self.generation.get(),
                 track: snapshot.track.clone(),
                 force: true,
+                sources: self.config.borrow().lyric_sources(),
             });
         }
     }
@@ -605,6 +609,9 @@ impl Ui {
             Event::Player(_) if self.demo => {}
             Event::Player(PlayerEvent::State(snapshot)) => self.update(*snapshot),
             Event::Player(PlayerEvent::Unavailable) => {
+                if self.idle.replace(true) {
+                    return;
+                }
                 if self.snapshot.borrow_mut().take().is_some() {
                     self.generation.set(self.generation.get() + 1);
                     self.lyrics.borrow_mut().take();
@@ -625,17 +632,18 @@ impl Ui {
             }
             Event::Lyrics(generation, result) if generation == self.generation.get() => {
                 match result {
-                    Ok(lyrics) => {
+                    Ok(found) => {
+                        let lyrics = found.lyrics;
                         let message = match &lyrics {
                             Lyrics::Synced(_) => "",
                             Lyrics::Plain(_) => tr("Unsynchronized lyrics available"),
                             Lyrics::Instrumental => tr("Instrumental"),
                             Lyrics::Missing => tr("No lyrics for this track"),
                         };
-                        self.source.set_text(match &lyrics {
-                            Lyrics::Synced(_) => "Spotify  ·  LRCLIB",
-                            Lyrics::Plain(_) => tr("Spotify  ·  Unsynchronized lyrics"),
-                            _ => "Spotify",
+                        self.source.set_text(&match &lyrics {
+                            Lyrics::Synced(_) => format!("Spotify  ·  {}", found.source),
+                            Lyrics::Plain(_) => tr("Spotify  ·  Unsynchronized lyrics").into(),
+                            _ => "Spotify".into(),
                         });
                         self.view.set(Some(lyrics.clone()), message);
                         *self.lyrics.borrow_mut() = Some(lyrics);
@@ -679,6 +687,7 @@ impl Ui {
         self.progress.set_sensitive(seek);
     }
     fn update(&self, snapshot: Snapshot) {
+        self.idle.set(false);
         let changed = self
             .snapshot
             .borrow()
@@ -704,6 +713,7 @@ impl Ui {
                 generation: self.generation.get(),
                 track: snapshot.track.clone(),
                 force: false,
+                sources: self.config.borrow().lyric_sources(),
             });
             self.progress
                 .set_range(0.0, snapshot.track.duration().as_secs_f64().max(1.0));
@@ -793,7 +803,7 @@ impl Ui {
     }
     pub fn status(&self) -> String {
         let snapshot = self.snapshot.borrow();
-        serde_json::json!({"visible":self.window.is_visible(),"click_through":self.config.borrow().click_through,
+        serde_json::json!({"visible":self.overlay_visible(),"click_through":self.config.borrow().click_through,
             "backend":self.platform.name(),
             "spotify": snapshot.is_some() && !self.demo,"demo":self.demo,"title":snapshot.as_ref().map(|s| &s.track.title),
             "language":self.config.borrow().language,"theme":self.config.borrow().theme,
@@ -878,8 +888,8 @@ impl Ui {
         };
         self.update(snapshot);
         self.generation.set(self.generation.get() + 1);
-        self.event(Event::Lyrics(self.generation.get(),Ok(Lyrics::Synced(vitrilyr::lrc::parse(
-            "[00:00.00]A quiet moment\n[00:04.00]Let the music stay with you\n[00:09.00]One line at a time\n[00:14.00]A little room for music\n[00:19.00]Wherever the evening goes")))));
+        self.event(Event::Lyrics(self.generation.get(),Ok(vitrilyr::lyrics::Found { source: vitrilyr::lyrics::LRCLIB.into(), lyrics: Lyrics::Synced(vitrilyr::lrc::parse(
+            "[00:00.00]A quiet moment\n[00:04.00]Let the music stay with you\n[00:09.00]One line at a time\n[00:14.00]A little room for music\n[00:19.00]Wherever the evening goes"))})));
         self.source.set_text(tr("Preview"));
     }
 }

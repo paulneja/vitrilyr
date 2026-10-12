@@ -46,11 +46,96 @@ impl Record {
     }
 }
 
+mod lrclib;
+pub mod matching;
+mod netease;
+
+/// Lyrics together with the service that supplied them.
+#[derive(Clone, Debug)]
+pub struct Found {
+    pub lyrics: Lyrics,
+    pub source: String,
+}
+
+/// Optional services the user may turn off. LRCLIB is always consulted first.
+#[derive(Clone, Copy, Debug)]
+pub struct Sources {
+    pub netease: bool,
+}
+
+impl Default for Sources {
+    fn default() -> Self {
+        Self { netease: true }
+    }
+}
+
+const CACHE_VERSION: u8 = 2;
+const LYRICS_CACHE_BYTES: u64 = 20 * 1024 * 1024;
+const ARTWORK_CACHE_BYTES: u64 = 64 * 1024 * 1024;
+
+pub const LRCLIB: &str = "LRCLIB";
+pub const NETEASE: &str = "NetEase";
+
 #[derive(Serialize, Deserialize)]
 struct Cached {
     version: u8,
     fetched: u64,
+    /// Absent in version 1 records, which always came from LRCLIB.
+    #[serde(default)]
+    source: Option<String>,
     record: Option<Record>,
+}
+
+impl Cached {
+    fn found(&self) -> Found {
+        Found {
+            lyrics: self
+                .record
+                .as_ref()
+                .map(Record::lyrics)
+                .unwrap_or(Lyrics::Missing),
+            source: self.source.clone().unwrap_or_else(|| LRCLIB.into()),
+        }
+    }
+}
+
+/// Progress of one lookup across providers: the best result so far and whether any
+/// service answered at all (so a total network failure can fall back to stale cache).
+#[derive(Default)]
+struct Search {
+    best: Option<(Record, &'static str)>,
+    answered: bool,
+    failure: Option<anyhow::Error>,
+}
+
+impl Search {
+    /// Records one provider's answer. Returns true when the search can stop: synced
+    /// lyrics or a definite instrumental. Plain lyrics are kept as a fallback only.
+    fn consider(&mut self, result: Result<Option<Record>>, source: &'static str) -> bool {
+        match result {
+            Ok(Some(record)) => {
+                self.answered = true;
+                let lyrics = record.lyrics();
+                if matches!(lyrics, Lyrics::Synced(_) | Lyrics::Instrumental) {
+                    self.best = Some((record, source));
+                    return true;
+                }
+                if self.best.is_none() && matches!(lyrics, Lyrics::Plain(_)) {
+                    self.best = Some((record, source));
+                }
+                false
+            }
+            Ok(None) => {
+                self.answered = true;
+                false
+            }
+            Err(error) => {
+                tracing::debug!(%error, source, "Lyrics provider failed");
+                self.failure.get_or_insert(error);
+                false
+            }
+        }
+    }
 }
 
 #[derive(Clone)]
@@ -83,9 +168,12 @@ impl Provider {
         })
     }
 
-    pub async fn lyrics(&self, track: &Track, force: bool) -> Result<Lyrics> {
+    pub async fn lyrics(&self, track: &Track, force: bool, sources: Sources) -> Result<Found> {
         if track.title.is_empty() || track.artists.is_empty() {
-            return Ok(Lyrics::Missing);
+            return Ok(Found {
+                lyrics: Lyrics::Missing,
+                source: LRCLIB.into(),
+            });
         }
         let path = self
             .root
@@ -98,89 +186,81 @@ impl Provider {
         let cached = cache::read(&path, 2_000_000)
             .await
             .and_then(|b| serde_json::from_slice::<Cached>(&b).ok())
-            .filter(|c| c.version == 1);
+            .filter(|c| c.version == 1 || c.version == CACHE_VERSION);
         if !force && let Some(cached) = &cached {
-            let ttl = if cached.record.is_some() {
-                30 * 86400
-            } else {
-                6 * 3600
+            let ttl = match (&cached.record, cached.version) {
+                (Some(_), _) => 30 * 86400,
+                // Version 1 misses were decided by a single exact LRCLIB lookup.
+                (None, 1) => 0,
+                (None, _) => 6 * 3600,
             };
             if now.saturating_sub(cached.fetched) < ttl {
-                return Ok(cached
-                    .record
-                    .as_ref()
-                    .map(Record::lyrics)
-                    .unwrap_or(Lyrics::Missing));
+                return Ok(cached.found());
             }
         }
-        let result = self.fetch(track).await;
-        match result {
-            Ok(record) => {
-                let lyrics = record
-                    .as_ref()
-                    .map(Record::lyrics)
-                    .unwrap_or(Lyrics::Missing);
-                let data = serde_json::to_vec(&Cached {
-                    version: 1,
+        match self.search(track, sources).await {
+            Ok(best) => {
+                let (record, source) = best.map_or((None, None), |(record, source)| {
+                    (Some(record), Some(source.to_string()))
+                });
+                let entry = Cached {
+                    version: CACHE_VERSION,
                     fetched: now,
+                    source,
                     record,
-                })?;
+                };
+                let data = serde_json::to_vec(&entry)?;
                 if let Err(error) = cache::write(&path, &data).await {
                     tracing::warn!(%error,"Lyrics cache write failed");
                 }
-                Ok(lyrics)
+                cache::evict_later(self.root.join("lyrics"), LYRICS_CACHE_BYTES);
+                Ok(entry.found())
             }
-            Err(error) => {
-                if let Some(record) = cached.and_then(|c| c.record) {
+            Err(error) => match cached.filter(|c| c.record.is_some()) {
+                Some(cached) => {
                     tracing::warn!(%error,"Using stale lyrics while offline");
-                    Ok(record.lyrics())
-                } else {
-                    Err(error)
+                    Ok(cached.found())
                 }
-            }
+                None => Err(error),
+            },
         }
     }
 
-    async fn fetch(&self, track: &Track) -> Result<Option<Record>> {
-        let mut next = self.next_request.lock().await;
-        if *next > Instant::now() + Duration::from_secs(12) {
-            bail!("LRCLIB is limiting requests. Try again later.");
+    /// Tries progressively looser lookups and stops at the first synced result.
+    async fn search(
+        &self,
+        track: &Track,
+        sources: Sources,
+    ) -> Result<Option<(Record, &'static str)>> {
+        let mut search = Search::default();
+        let artist = &track.artists[0];
+        let album = (!track.album.is_empty()).then_some(track.album.as_str());
+        if search.consider(
+            self.lrclib_get(track, &track.title, artist, album).await,
+            LRCLIB,
+        ) {
+            return Ok(search.best);
         }
-        tokio::time::sleep_until(*next).await;
-        *next = Instant::now() + Duration::from_millis(350);
-        let mut query = vec![
-            ("track_name", track.title.clone()),
-            ("artist_name", track.artists[0].clone()),
-        ];
-        if !track.album.is_empty() {
-            query.push(("album_name", track.album.clone()));
+        let title = matching::clean_title(&track.title);
+        let primary = matching::primary_artist(artist);
+        if (title != track.title || primary != *artist)
+            && search.consider(self.lrclib_get(track, &title, &primary, None).await, LRCLIB)
+        {
+            return Ok(search.best);
         }
-        if track.length_us > 0 {
-            query.push(("duration", track.duration().as_secs_f64().to_string()));
+        if search.consider(self.lrclib_search(track, &title, &primary).await, LRCLIB) {
+            return Ok(search.best);
         }
-        let response = self
-            .client
-            .get("https://lrclib.net/api/get")
-            .query(&query)
-            .send()
-            .await?;
-        *next = Instant::now() + Duration::from_millis(350);
-        if response.status() == reqwest::StatusCode::TOO_MANY_REQUESTS {
-            let seconds = response
-                .headers()
-                .get("retry-after")
-                .and_then(|h| h.to_str().ok())
-                .and_then(|s| s.parse::<u64>().ok())
-                .unwrap_or(60)
-                .min(86400);
-            *next = Instant::now() + Duration::from_secs(seconds);
-            bail!("LRCLIB: wait {seconds} seconds before retrying");
+        if sources.netease && search.consider(self.netease(track, &title, &primary).await, NETEASE)
+        {
+            return Ok(search.best);
         }
-        if response.status() == reqwest::StatusCode::NOT_FOUND {
-            return Ok(None);
+        match (search.best, search.answered, search.failure) {
+            (Some(best), _, _) => Ok(Some(best)),
+            (None, true, _) => Ok(None),
+            (None, false, Some(error)) => Err(error),
+            (None, false, None) => Ok(None),
         }
-        let bytes = bounded(response.error_for_status()?, 2_000_000).await?;
-        Ok(Some(serde_json::from_slice(&bytes)?))
     }
 
     pub async fn artwork(&self, uri: &str) -> Result<Option<Artwork>> {
@@ -216,6 +296,7 @@ impl Provider {
         if let Err(error) = cache::write(&path, &bytes).await {
             tracing::warn!(%error,"Artwork cache write failed");
         }
+        cache::evict_later(self.root.join("artwork"), ARTWORK_CACHE_BYTES);
         Ok(Some(art))
     }
 }
@@ -291,6 +372,7 @@ mod tests {
         let cached = Cached {
             version: 1,
             fetched: 0,
+            source: None,
             record: Some(Record {
                 synced_lyrics: Some("[00:01.00]Original test line".into()),
                 ..Record::default()
@@ -299,12 +381,19 @@ mod tests {
         cache::write(&path, &serde_json::to_vec(&cached).unwrap())
             .await
             .unwrap();
-        assert!(matches!(
-            provider.lyrics(&track, false).await.unwrap(),
-            Lyrics::Synced(_)
-        ));
+        let found = provider
+            .lyrics(&track, false, Sources::default())
+            .await
+            .unwrap();
+        assert!(matches!(found.lyrics, Lyrics::Synced(_)));
+        assert_eq!(found.source, LRCLIB);
         cache::write(&path, b"corrupt JSON").await.unwrap();
-        assert!(provider.lyrics(&track, false).await.is_err());
+        assert!(
+            provider
+                .lyrics(&track, false, Sources::default())
+                .await
+                .is_err()
+        );
     }
     #[tokio::test]
     async fn negative_cache_avoids_network_and_bad_artwork_is_recoverable() {
@@ -316,7 +405,8 @@ mod tests {
             .join("lyrics")
             .join(format!("{}.json", track.key()));
         let cached = Cached {
-            version: 1,
+            version: 2,
+            source: None,
             fetched: SystemTime::now()
                 .duration_since(UNIX_EPOCH)
                 .unwrap()
@@ -327,7 +417,11 @@ mod tests {
             .await
             .unwrap();
         assert!(matches!(
-            provider.lyrics(&track, false).await.unwrap(),
+            provider
+                .lyrics(&track, false, Sources::default())
+                .await
+                .unwrap()
+                .lyrics,
             Lyrics::Missing
         ));
         assert!(provider.artwork("").await.unwrap().is_none());
@@ -350,5 +444,48 @@ mod tests {
             .lyrics(),
             Lyrics::Instrumental
         ));
+    }
+    #[tokio::test]
+    async fn version_one_misses_are_retried_but_hits_are_kept() {
+        let dir = tempfile::tempdir().unwrap();
+        let provider = offline_provider(dir.path().to_owned());
+        let track = track();
+        let path = provider
+            .root
+            .join("lyrics")
+            .join(format!("{}.json", track.key()));
+        let now = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_secs();
+        let miss = br#"{"version":1,"fetched":0,"record":null}"#.to_vec();
+        let miss = String::from_utf8(miss)
+            .unwrap()
+            .replace("\"fetched\":0", &format!("\"fetched\":{now}"));
+        cache::write(&path, miss.as_bytes()).await.unwrap();
+        // The offline provider cannot reach any service, so a retried miss fails.
+        assert!(
+            provider
+                .lyrics(&track, false, Sources::default())
+                .await
+                .is_err()
+        );
+        let entry = Cached {
+            version: CACHE_VERSION,
+            fetched: now,
+            source: Some(NETEASE.into()),
+            record: Some(Record {
+                synced_lyrics: Some("[00:01.00]Line".into()),
+                ..Record::default()
+            }),
+        };
+        cache::write(&path, &serde_json::to_vec(&entry).unwrap())
+            .await
+            .unwrap();
+        let found = provider
+            .lyrics(&track, false, Sources::default())
+            .await
+            .unwrap();
+        assert_eq!(found.source, NETEASE);
     }
 }

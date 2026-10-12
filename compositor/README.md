@@ -20,10 +20,14 @@ No screenshots, screen-recording portal or browser produce the effect.
 `niri-glass.patch` contains the integration and corrections against the pinned
 base. The build script also copies `clipped_surface.frag`, the authoritative
 shader source. Offsets use local geometry and the inverse framebuffer transform.
-Geometry is in logical pixels. Snell refraction (IOR 1.46), a curved bevel,
-restrained center lens, RGB dispersion and directional edge reflections act on
-the live background, not the text. Per-frame warning spam was removed.
-Non-xray glass uses a light one-pass blur locally; other surfaces keep their blur.
+Geometry is in logical pixels. The clear-glass shader models a thin slab with a
+squircle bevel (height 1 − (1 − t)⁴): Snell refraction (IOR 1.5) bends the live
+background only at the rim, by at most ~60% of the bevel width, and the face
+stays sharp with ≤2% magnification. Red and blue refract at slightly different
+indices on the bevel, a five-tap filter smooths only the bent rim, and Fresnel
+plus key/back light reflections brighten the edge. Compositor blur is disabled
+for Liquid Glass because the shader replaces it; other styles keep their blur.
+Effects act on the background, not the text. Per-frame warning spam was removed.
 
 ## Build
 

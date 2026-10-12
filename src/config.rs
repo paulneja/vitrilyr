@@ -43,6 +43,8 @@ pub struct Config {
     pub hide_idle: bool,
     pub animations: bool,
     pub lyric_offset_ms: i32,
+    /// Also search NetEase Cloud Music when LRCLIB has no synced lyrics.
+    pub source_netease: bool,
     pub shortcuts: Shortcuts,
 }
 
@@ -111,6 +113,7 @@ impl Default for Config {
             hide_idle: false,
             animations: true,
             lyric_offset_ms: 0,
+            source_netease: true,
             shortcuts: Shortcuts::default(),
         }
     }
@@ -265,20 +268,20 @@ layer-rule {{
     match namespace="^vitrilyr$"
     geometry-corner-radius {radius}
     background-effect {{
-        blur {blur}
+        blur {liquid_blur}
         xray false
         noise 0
         saturation 1
         liquid-glass {{
             refraction-strength {strength:.3}
             refraction-power 0.8
-            edge-thickness 0.22
-            lens-distortion 0.12
-            fringing 0.12
+            edge-thickness 0.26
+            lens-distortion 0.05
+            fringing 0.35
             edge-lighting {reflection:.3}
             brightness 1.0
-            contrast 1.03
-            saturation 1.08
+            contrast 1.0
+            saturation 1.12
             edge-padding 0
         }}
     }}
@@ -291,6 +294,8 @@ layer-rule {{
     }}
 }}
 "##,
+            // The clear-glass shader replaces blur; other styles keep compositor blur.
+            liquid_blur = blur && !self.liquid,
             reflection = if self.liquid && blur {
                 self.reflections
             } else {
@@ -312,6 +317,11 @@ layer-rule {{
 }}
 "##
         )
+    }
+    pub fn lyric_sources(&self) -> crate::lyrics::Sources {
+        crate::lyrics::Sources {
+            netease: self.source_netease,
+        }
     }
     pub fn material_radius(&self) -> i32 {
         match self.theme.as_str() {

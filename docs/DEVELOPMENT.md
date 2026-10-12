@@ -6,7 +6,7 @@
 | --- | --- |
 | `main.rs`, `app.rs` | CLI, single-instance actions and application lifetime |
 | `player.rs`, `state.rs` | MPRIS discovery, signals, commands and monotonic playback clock |
-| `lyrics.rs`, `lrc.rs`, `cache.rs` | Lookup, bounded downloads, parsing and atomic cache writes |
+| `lyrics/`, `lrc.rs`, `cache.rs` | Provider chain (LRCLIB, NetEase), title matching, bounded downloads, parsing, atomic cache writes and eviction |
 | `backend.rs` | Worker runtime, request cancellation and preference persistence |
 | `ui.rs`, `lyric_view.rs`, `material.rs` | Native widgets, lyric animation and glass drawing |
 | `settings.rs`, `i18n.rs` | Live preferences and English/Spanish/Chinese catalogs |

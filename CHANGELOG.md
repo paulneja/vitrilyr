@@ -1,5 +1,28 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- Liquid Glass is now clear glass: an almost untinted panel, specular key and
+  back light on the rim, double inner edge and a feathered shadow behind lyrics.
+- The optional compositor shader refracts only at a squircle bevel, with Fresnel
+  reflections and dispersion, and keeps the centre sharp and unblurred.
+- Removed the experimental Compose Desktop renderer and its Java dependency.
+
+### Added
+
+- Lyric lookups fall back to cleaned titles, a scored LRCLIB search and NetEase
+  Cloud Music; the source is shown next to synced lyrics.
+- Preference to turn off NetEase lookups.
+- `vitrilyr lyrics` opens the full lyrics view.
+- Total cache limits: 20 MB of lyrics and 64 MB of artwork, oldest first.
+
+### Fixed
+
+- Repeated "Spotify not running" events no longer redraw the idle screen.
+- Cached misses from the single exact LRCLIB lookup are retried with the new chain.
+
 ## 0.1.0
 
 ### Fixed

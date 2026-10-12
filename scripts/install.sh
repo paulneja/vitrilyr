@@ -40,6 +40,8 @@ if [[ ! -e "$config/vitrilyr/config.json" && -f "$config/lyricglass/config.json"
 fi
 install -Dm755 "$binary" "$HOME/.local/bin/vitrilyr.new"
 mv -- "$HOME/.local/bin/vitrilyr.new" "$HOME/.local/bin/vitrilyr"
+# Remove the short-lived Compose renderer from earlier development builds.
+rm -rf -- "$data/vitrilyr/glass-ui"
 if [[ ! -e "$HOME/.local/bin/niri-vitrilyr" && -x "$HOME/.local/bin/niri-lyricglass" ]]; then
     ln -s niri-lyricglass "$HOME/.local/bin/niri-vitrilyr"
 fi
