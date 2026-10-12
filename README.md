@@ -19,7 +19,7 @@ Spotify account tokens or Web API credentials.
 
 ## Install
 
-Download the Linux x86_64 ELF from the private repository's
+Download the Linux x86_64 ELF from the
 [latest release](https://github.com/paulneja/vitrilyr/releases/latest).
 It includes layer-shell support and needs the system GTK runtime, not Rust.
 See the [binary installation notes](packaging/RELEASE.md) for requirements,

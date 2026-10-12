@@ -84,9 +84,9 @@ The native X11 suite exercises that exact release executable before files and
 SHA-256 checksums are exported to `dist/`. `VITRILYR_TEST_BINARY` can point the
 same test at another executable. Do not enable that override for untrusted files.
 
-Push a tag matching the Cargo version, such as `v0.1.0`, to run the release
-workflow. It verifies the repository is private before building and again before
-uploading the ELF and notices to GitHub Releases. It never changes visibility.
+Push a tag matching the Cargo version, such as `v1.0.0`, to run the release
+workflow. It verifies the tag matches the Cargo version, then builds, tests and
+uploads the ELF and notices to GitHub Releases. It never changes visibility.
 The ordinary CI job separately tests the build without layer-shell.
 
 Keep third-party notices and licenses with sources and distributed binaries.

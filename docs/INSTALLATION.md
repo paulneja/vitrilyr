@@ -2,10 +2,9 @@
 
 ## Prebuilt ELF
 
-The [private Releases page](https://github.com/paulneja/vitrilyr/releases)
+The [Releases page](https://github.com/paulneja/vitrilyr/releases)
 provides `vitrilyr-linux-x86_64`, `SHA256SUMS`, runtime notes and license files.
-Sign in with a GitHub account that has access to the repository. Nothing in the
-build or release workflow changes repository visibility.
+Nothing in the build or release workflow changes repository visibility.
 
 See [release installation](../packaging/RELEASE.md). The binary is built on
 Ubuntu 24.04, includes gtk4-layer-shell, and still requires system GTK/GLib.
