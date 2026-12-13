@@ -1,8 +1,10 @@
 # Vitrilyr
 
-A native Spotify lyrics overlay for Linux. Rust and GTK4, with a real Wayland
-layer surface where supported and a native X11 backend. No browser runtime,
-Spotify account tokens or Web API credentials.
+A native Spotify lyrics overlay for Linux and macOS. On Linux: Rust and GTK4,
+with a real Wayland layer surface where supported and a native X11 backend. On
+macOS: SwiftUI with system Liquid Glass and a Metal-rendered artwork glow (see
+[Vitrilyr for macOS](macos/README.md)). No browser runtime, Spotify account
+tokens or Web API credentials.
 
 ![Compact square overlay](docs/screenshots/x11-square.png)
 
@@ -18,6 +20,11 @@ Spotify account tokens or Web API credentials.
 - Local lyrics/artwork cache, offline fallback and settings import/export.
 
 ## Install
+
+**macOS 26:** run `macos/scripts/install.sh`. It needs Xcode or the Command Line
+Tools. See [Vitrilyr for macOS](macos/README.md).
+
+**Linux:**
 
 Download the Linux x86_64 ELF from the
 [latest release](https://github.com/paulneja/vitrilyr/releases/latest).

@@ -20,5 +20,23 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" dist/* --verify-tag \
-            --title "Vitrilyr $GITHUB_REF_NAME" --notes-file packaging/RELEASE.md
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" dist/* --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" dist/* --verify-tag \
+              --title "Vitrilyr $GITHUB_REF_NAME" --notes-file packaging/RELEASE.md
+          fi
+  macos:
+    needs: linux
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test and build app
+        run: |
+          macos/scripts/test.sh
+          macos/scripts/build-app.sh --zip
+      - name: Attach to release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$GITHUB_REF_NAME" dist/Vitrilyr-*-macos.zip dist/Vitrilyr-*-macos.zip.sha256 --clobber

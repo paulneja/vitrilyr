@@ -1,5 +1,31 @@
 # Changelog
 
+## 1.1.0
+
+### Added
+
+- Native macOS 26 app in `macos/`, written in SwiftUI and AppKit:
+  - System Liquid Glass panel, tinted by the album.
+  - Metal-drawn rim light, inner edges and a pointer caustic.
+  - Artwork glow.
+  - Spotify through distributed notifications and Apple Events. Lyrics still
+    work if the Automation permission is declined.
+  - Controls on hover, a scrubbable progress line and an expanding full-lyrics
+    view where a tap on a line seeks to it.
+  - Menu bar mini player.
+  - Carbon global shortcuts and Start at login.
+  - Option to hide the overlay from screen capture.
+  - `vitrilyr://` URLs and a `vitrilyr` command.
+- Shared lyric engine ported to Swift (`VitrilyrCore`) with the Rust test cases.
+  Settings files import across platforms.
+- macOS lyric search:
+  - Kugou as a third synced source.
+  - lyrics.ovh as an unsynced last resort.
+  - Title and artist variants for every service.
+  - A relaxed second round for remasters and single edits.
+  - Network retries and automatic re-searches of missing songs.
+- Battery-aware overlay. It draws nothing between lines, polls more slowly on
+  battery, in Low Power Mode or when hot, and keeps the glow still by default.
 ## 1.0.0
 
 ### Changed

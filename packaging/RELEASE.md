@@ -1,4 +1,6 @@
-# Vitrilyr for Linux x86_64
+# Vitrilyr
+
+## Linux x86_64
 
 `vitrilyr-linux-x86_64` is the actual ELF executable, not a launcher or installer.
 Built on Ubuntu 24.04 with Rust 1.95.0. Requires x86_64 Linux, glibc 2.39+,
@@ -39,7 +41,27 @@ Existing cache files remain untouched; new downloads use the Vitrilyr cache.
 
 The native integration test runs this release executable on a private X11 display
 before packaging. See the repository documentation for other desktop limitations.
-An ARM, Windows or macOS binary is not provided by this release.
+ARM and Windows binaries are not provided.
+
+## macOS 26
+
+`Vitrilyr-<version>-macos.zip` contains `Vitrilyr.app` for Apple silicon. It
+runs as a menu bar app with a Liquid Glass overlay. It is ad-hoc signed and not
+notarized, so after unzipping, remove the download quarantine once:
+
+```sh
+shasum -a 256 -c Vitrilyr-*-macos.zip.sha256
+unzip Vitrilyr-*-macos.zip
+xattr -dr com.apple.quarantine Vitrilyr.app
+mv Vitrilyr.app ~/Applications/
+open ~/Applications/Vitrilyr.app
+```
+
+The first time Vitrilyr reads Spotify, macOS asks whether it may control Spotify.
+Lyrics also work without that permission. To build from source, run
+`macos/scripts/build-app.sh`; it needs Xcode 26 or the Command Line Tools.
+
+## License
 
 Application license: MIT. Bundled gtk4-layer-shell: MIT, upstream source pinned to
 https://github.com/wmww/gtk4-layer-shell/tree/1c963c51514581c41b9bdae08cdf69171265cdda

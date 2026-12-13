@@ -2,3 +2,5 @@
 /dist/
 /.deps/
 *.log
+/macos/.build/
+/macos/.swiftpm/

@@ -1,0 +1,40 @@
+#!/bin/sh
+set -eu
+
+usage() {
+    cat <<'EOF'
+Usage: vitrilyr <command>
+
+  toggle | show | hide          Show or hide the overlay
+  settings                      Open Settings
+  lyrics                        Toggle the full lyrics view
+  game-mode                     Toggle click-through
+  play-pause | next | previous  Control Spotify
+  layout normal|line|square     Change the layout
+  style glass|frosted|dark|light|contrast|minimal
+  language auto|en|es|zh
+  position X Y                  Place freely, in points from the top-left
+  reset-position                Back to the top centre
+  recover                       Restore a visible, clickable, unlocked overlay
+EOF
+}
+
+send() { open -g "vitrilyr://$1"; }
+
+[ $# -ge 1 ] || { usage; exit 2; }
+command=$1
+shift
+case "$command" in
+    toggle|show|hide|settings|lyrics|game-mode|play-pause|next|previous|recover|reset-position)
+        [ $# -eq 0 ] || { usage; exit 2; }
+        send "$command" ;;
+    layout|style|language)
+        [ $# -eq 1 ] || { usage; exit 2; }
+        send "$command/$1" ;;
+    position)
+        [ $# -eq 2 ] || { usage; exit 2; }
+        case "$1$2" in *[!0-9]*) usage; exit 2 ;; esac
+        send "position?x=$1&y=$2" ;;
+    -h|--help|help) usage ;;
+    *) usage; exit 2 ;;
+esac

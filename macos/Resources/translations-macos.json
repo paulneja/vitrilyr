@@ -1,0 +1,134 @@
+{
+  "Allow Vitrilyr to control Spotify": [
+    "Permite que Vitrilyr controle Spotify",
+    "允许 Vitrilyr 控制 Spotify"
+  ],
+  "Already used by another app:": [
+    "Ya los usa otra app:",
+    "已被其他应用占用："
+  ],
+  "Always": [
+    "Siempre",
+    "始终"
+  ],
+  "Approve Vitrilyr in Login Items": [
+    "Aprueba Vitrilyr en Ítems de inicio",
+    "在登录项中批准 Vitrilyr"
+  ],
+  "Artwork glow": [
+    "Brillo de la portada",
+    "封面光晕"
+  ],
+  "Cache": [
+    "Caché",
+    "缓存"
+  ],
+  "Clear cache": [
+    "Vaciar caché",
+    "清除缓存"
+  ],
+  "Click a shortcut and press the new keys. Delete clears it, Escape cancels.": [
+    "Haz clic en un atajo y pulsa las teclas nuevas. Borrar lo quita, Escape cancela.",
+    "点击快捷键并按下新组合键。删除键清除，Esc 取消。"
+  ],
+  "Clicks pass through the overlay. Turn it off from the menu bar or with the shortcut.": [
+    "Los clics atraviesan el overlay. Desactívalo desde la barra de menús o con el atajo.",
+    "点击会穿透浮层。可从菜单栏或快捷键关闭。"
+  ],
+  "Connected": [
+    "Conectado",
+    "已连接"
+  ],
+  "Current source": [
+    "Fuente actual",
+    "当前来源"
+  ],
+  "Drag the overlay anywhere to place it freely.": [
+    "Arrastra el overlay a cualquier lugar para colocarlo libremente.",
+    "拖动浮层即可自由放置。"
+  ],
+  "Glow intensity": [
+    "Intensidad del brillo",
+    "光晕强度"
+  ],
+  "Hide from screenshots and screen sharing": [
+    "Ocultar en capturas y al compartir pantalla",
+    "在截图和屏幕共享中隐藏"
+  ],
+  "Lyrics keep working. Allow it for exact position, artwork and controls.": [
+    "Las letras siguen funcionando. Permítelo para la posición exacta, la portada y los controles.",
+    "歌词仍可使用。允许后可获得精确进度、封面和播放控制。"
+  ],
+  "Menu bar icon": [
+    "Icono en la barra de menús",
+    "菜单栏图标"
+  ],
+  "Open Privacy settings": [
+    "Abrir ajustes de Privacidad",
+    "打开隐私设置"
+  ],
+  "Press keys…": [
+    "Pulsa las teclas…",
+    "请按键…"
+  ],
+  "Show controls only on hover": [
+    "Mostrar controles solo al pasar el puntero",
+    "仅在悬停时显示控制"
+  ],
+  "Show on all Spaces and over full-screen apps": [
+    "Mostrar en todos los Spaces y sobre apps a pantalla completa",
+    "在所有空间和全屏应用上方显示"
+  ],
+  "Size": [
+    "Tamaño",
+    "大小"
+  ],
+  "Sources": [
+    "Fuentes",
+    "来源"
+  ],
+  "Spotify": [
+    "Spotify",
+    "Spotify"
+  ],
+  "Version": [
+    "Versión",
+    "版本"
+  ],
+  "Visibility": [
+    "Visibilidad",
+    "可见性"
+  ],
+  "Reflections": [
+    "Reflejos",
+    "反射"
+  ],
+  "Apple · built in, for speech": [
+    "Apple · incluido, pensado para voz",
+    "Apple · 内置，适合语音"
+  ],
+  "Also search Kugou": [
+    "Buscar también en Kugou",
+    "同时搜索酷狗"
+  ],
+  "NetEase and Kugou are asked only when LRCLIB has no synced lyrics. They receive the title and artist; their servers are in China.": [
+    "NetEase y Kugou solo se consultan si LRCLIB no tiene letra sincronizada. Reciben el título y el artista; sus servidores están en China.",
+    "仅当 LRCLIB 没有同步歌词时才查询网易云音乐和酷狗。它们会收到歌名和歌手；其服务器位于中国。"
+  ],
+  "Lyrics come from LRCLIB and, optionally, NetEase and Kugou. No account, no telemetry.": [
+    "Las letras vienen de LRCLIB y, opcionalmente, de NetEase y Kugou. Sin cuenta ni telemetría.",
+    "歌词来自 LRCLIB，可选网易云音乐和酷狗。无需账号，无遥测。"
+  ],
+  "Animated glow": [
+    "Brillo animado",
+    "动态光晕"
+  ],
+  "Moves while music plays, only when plugged in. Uses more energy.": [
+    "Se mueve mientras suena música, solo enchufado. Gasta más energía.",
+    "播放音乐时流动，仅在接通电源时。耗电更多。"
+  ],
+  "Unsynced lyrics from lyrics.ovh as a last resort": [
+    "Letras sin sincronizar de lyrics.ovh como último recurso",
+    "最后使用 lyrics.ovh 的非同步歌词"
+  ]
+}
